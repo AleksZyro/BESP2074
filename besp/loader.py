@@ -130,7 +130,7 @@ def normalize_assignment_country_code(country_code: str | None) -> str:
 
 
 def normalize_region_fragment(region_name: str | None) -> str:
-    return (
+    normalized = (
         str(region_name or "")
         .strip()
         .casefold()
@@ -141,10 +141,8 @@ def normalize_region_fragment(region_name: str | None) -> str:
         .replace(")", " ")
         .replace(",", " ")
         .replace(".", " ")
-        .replace("  ", " ")
-        .replace("  ", " ")
-        .strip()
     )
+    return " ".join(normalized.split())
 
 
 def build_region_key(country_code: str | None, region_name: str | None) -> str:
