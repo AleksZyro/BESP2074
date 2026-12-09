@@ -131,6 +131,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Also write output/simulation_<start>_<end>.json. By default only output/latest.json is overwritten.",
     )
     parser.add_argument(
+        "--data-dir", type=Path, default=Path("data"),
+        help="Read simulation inputs from this directory.",
+    )
+    parser.add_argument(
         "--output-dir", type=Path, default=Path("output"),
         help="Directory for the latest and any archived simulation exports.",
     )
@@ -166,17 +170,18 @@ def resolve_variation_seed(seed: str | None) -> str:
 
 def main() -> None:
     args = parse_args()
-    scenarios = load_scenario_map("data")
+    data_dir = str(args.data_dir)
+    scenarios = load_scenario_map(data_dir)
     if args.list_scenarios:
         print_available_scenarios(scenarios)
         return
 
-    start_year, end_year = resolve_simulation_year_window("data")
+    start_year, end_year = resolve_simulation_year_window(data_dir)
     scenario = resolve_scenario(scenarios, args.scenario)
     variation_seed = resolve_variation_seed(args.seed)
-    shock_map = load_shock_map("data")
+    shock_map = load_shock_map(data_dir)
     active_shocks = [] if args.disable_shocks else list(shock_map.values())
-    countries = load_world("data")
+    countries = load_world(data_dir)
     apply_editor_annexation_effects(countries)
     region_results, shock_events = simulate_period(
         countries,
