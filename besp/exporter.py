@@ -71,7 +71,7 @@ def save_simulation_export_json(export_data: dict, output_path: str | Path) -> N
             suffix=".tmp", delete=False,
         ) as file:
             temporary_path = Path(file.name)
-            json.dump(export_data, file, indent=2, ensure_ascii=False)
+            json.dump(export_data, file, indent=2, ensure_ascii=False, allow_nan=False)
         temporary_path.replace(path)
     finally:
         if temporary_path is not None:
