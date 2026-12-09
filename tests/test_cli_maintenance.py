@@ -56,3 +56,21 @@ def test_summary_only_writes_results_without_the_full_tables(tmp_path, monkeypat
     main.main()
     assert (tmp_path / "latest.json").is_file()
     assert "Variation seed: summary-test" in capsys.readouterr().out
+
+def test_identical_seed_and_inputs_produce_identical_exports(tmp_path, monkeypatch):
+    start, _ = main.resolve_simulation_year_window()
+    results = []
+    parse_args = main.parse_args
+    for directory in ("first", "second"):
+        output = tmp_path / directory
+        args = parse_args([
+            "--summary-only", "--seed", "reproduction-test", "--end-year", str(start + 1),
+            "--output-dir", str(output), "--archive-output",
+        ])
+        monkeypatch.setattr(main, "parse_args", lambda: args)
+        main.main()
+        latest = (output / "latest.json").read_bytes()
+        assert (output / f"simulation_{start}_{start + 1}.json").read_bytes() == latest
+        results.append(latest)
+
+    assert results[0] == results[1]
