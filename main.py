@@ -101,7 +101,7 @@ def print_shock_summary(shock_events: list[ShockEvent]) -> None:
         print(f"{year}-{year + 1} {country_code}: {shock_names}")
 
 
-def parse_args() -> argparse.Namespace:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Run the BESP2074 yearly simulation and write output/latest.json."
     )
@@ -130,7 +130,11 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Also write output/simulation_<start>_<end>.json. By default only output/latest.json is overwritten.",
     )
-    return parser.parse_args()
+    parser.add_argument(
+        "--output-dir", type=Path, default=Path("output"),
+        help="Directory for the latest and any archived simulation exports.",
+    )
+    return parser.parse_args(argv)
 
 
 def print_available_scenarios(scenarios: dict[str, SimulationScenario]) -> None:
@@ -202,7 +206,7 @@ def main() -> None:
         shocks_enabled=not args.disable_shocks,
         baseline_year=start_year,
     )
-    output_dir = Path("output")
+    output_dir = args.output_dir
     latest_output_path = output_dir / "latest.json"
     save_simulation_export_json(export_data, latest_output_path)
     print()
