@@ -17,9 +17,16 @@ from besp.validation import validate_simulation_results
 TARGET_SIMULATION_END_YEAR = 2074
 
 
-def resolve_simulation_year_window(data_dir: str = "data") -> tuple[int, int]:
+def resolve_simulation_year_window(
+    data_dir: str = "data", end_year: int | None = None
+) -> tuple[int, int]:
     start_year = detect_world_baseline_year(data_dir)
-    return start_year, max(TARGET_SIMULATION_END_YEAR, start_year + 1)
+    maximum = max(TARGET_SIMULATION_END_YEAR, start_year + 1)
+    if end_year is None:
+        return start_year, maximum
+    if not start_year < end_year <= maximum:
+        raise SystemExit(f"--end-year must be between {start_year + 1} and {maximum}.")
+    return start_year, end_year
 
 
 def print_section(title: str) -> None:
@@ -131,6 +138,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Also write output/simulation_<start>_<end>.json. By default only output/latest.json is overwritten.",
     )
     parser.add_argument(
+        "--end-year", type=int,
+        help="Optional last year for a shorter run within the simulation period.",
+    )
+    parser.add_argument(
         "--data-dir", type=Path, default=Path("data"),
         help="Read simulation inputs from this directory.",
     )
@@ -176,7 +187,7 @@ def main() -> None:
         print_available_scenarios(scenarios)
         return
 
-    start_year, end_year = resolve_simulation_year_window(data_dir)
+    start_year, end_year = resolve_simulation_year_window(data_dir, args.end_year)
     scenario = resolve_scenario(scenarios, args.scenario)
     variation_seed = resolve_variation_seed(args.seed)
     shock_map = load_shock_map(data_dir)
