@@ -1,4 +1,5 @@
 import json
+import tempfile
 from dataclasses import asdict
 from pathlib import Path
 
@@ -63,5 +64,15 @@ def save_simulation_export_json(export_data: dict, output_path: str | Path) -> N
     path = Path(output_path)
     path.parent.mkdir(parents=True, exist_ok=True)
 
-    with open(path, "w", encoding="utf-8") as file:
-        json.dump(export_data, file, indent=2, ensure_ascii=False)
+    temporary_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=path.parent, prefix=f".{path.name}.",
+            suffix=".tmp", delete=False,
+        ) as file:
+            temporary_path = Path(file.name)
+            json.dump(export_data, file, indent=2, ensure_ascii=False)
+        temporary_path.replace(path)
+    finally:
+        if temporary_path is not None:
+            temporary_path.unlink(missing_ok=True)
