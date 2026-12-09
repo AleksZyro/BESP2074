@@ -39,3 +39,20 @@ def test_end_year_can_shorten_a_run(monkeypatch):
     args = main.parse_args(["--end-year", "2021"])
     assert main.resolve_simulation_year_window(end_year=args.end_year) == (2020, 2021)
     assert main.resolve_simulation_year_window() == (2020, 2074)
+
+def test_summary_only_writes_results_without_the_full_tables(tmp_path, monkeypatch, capsys):
+    start, _ = main.resolve_simulation_year_window()
+    args = main.parse_args([
+        "--summary-only", "--output-dir", str(tmp_path), "--end-year", str(start + 1),
+        "--disable-shocks", "--seed", "summary-test",
+    ])
+    monkeypatch.setattr(main, "parse_args", lambda: args)
+
+    def unwanted_table(_):
+        pytest.fail("Summary output must not print detailed tables")
+
+    monkeypatch.setattr(main, "print_country_year_results", unwanted_table)
+    monkeypatch.setattr(main, "print_region_year_results", unwanted_table)
+    main.main()
+    assert (tmp_path / "latest.json").is_file()
+    assert "Variation seed: summary-test" in capsys.readouterr().out

@@ -138,6 +138,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Also write output/simulation_<start>_<end>.json. By default only output/latest.json is overwritten.",
     )
     parser.add_argument(
+        "--summary-only", action="store_true",
+        help="Omit the regional and country tables while keeping results and warnings.",
+    )
+    parser.add_argument(
         "--end-year", type=int,
         help="Optional last year for a shorter run within the simulation period.",
     )
@@ -206,8 +210,9 @@ def main() -> None:
     warnings = validate_simulation_results(country_results, region_results)
     print(f"Scenario: {scenario.code} ({scenario.name})")
     print(f"Variation seed: {variation_seed}")
-    print_country_year_results(country_results)
-    print_region_year_results(region_results)
+    if not args.summary_only:
+        print_country_year_results(country_results)
+        print_region_year_results(region_results)
     print_shock_summary(shock_events)
     print_validation_warnings(warnings)
     export_data = build_simulation_export(
