@@ -17,9 +17,16 @@ from besp.validation import validate_simulation_results
 TARGET_SIMULATION_END_YEAR = 2074
 
 
-def resolve_simulation_year_window(data_dir: str = "data") -> tuple[int, int]:
+def resolve_simulation_year_window(
+    data_dir: str = "data", end_year: int | None = None
+) -> tuple[int, int]:
     start_year = detect_world_baseline_year(data_dir)
-    return start_year, max(TARGET_SIMULATION_END_YEAR, start_year + 1)
+    maximum = max(TARGET_SIMULATION_END_YEAR, start_year + 1)
+    if end_year is None:
+        return start_year, maximum
+    if not start_year < end_year <= maximum:
+        raise SystemExit(f"--end-year must be between {start_year + 1} and {maximum}.")
+    return start_year, end_year
 
 
 def print_section(title: str) -> None:
@@ -101,7 +108,7 @@ def print_shock_summary(shock_events: list[ShockEvent]) -> None:
         print(f"{year}-{year + 1} {country_code}: {shock_names}")
 
 
-def parse_args() -> argparse.Namespace:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Run the BESP2074 yearly simulation and write output/latest.json."
     )
@@ -130,7 +137,23 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Also write output/simulation_<start>_<end>.json. By default only output/latest.json is overwritten.",
     )
-    return parser.parse_args()
+    parser.add_argument(
+        "--summary-only", action="store_true",
+        help="Omit the regional and country tables while keeping results and warnings.",
+    )
+    parser.add_argument(
+        "--end-year", type=int,
+        help="Optional last year for a shorter run within the simulation period.",
+    )
+    parser.add_argument(
+        "--data-dir", type=Path, default=Path("data"),
+        help="Read simulation inputs from this directory.",
+    )
+    parser.add_argument(
+        "--output-dir", type=Path, default=Path("output"),
+        help="Directory for the latest and any archived simulation exports.",
+    )
+    return parser.parse_args(argv)
 
 
 def print_available_scenarios(scenarios: dict[str, SimulationScenario]) -> None:
@@ -162,17 +185,18 @@ def resolve_variation_seed(seed: str | None) -> str:
 
 def main() -> None:
     args = parse_args()
-    scenarios = load_scenario_map("data")
+    data_dir = str(args.data_dir)
+    scenarios = load_scenario_map(data_dir)
     if args.list_scenarios:
         print_available_scenarios(scenarios)
         return
 
-    start_year, end_year = resolve_simulation_year_window("data")
+    start_year, end_year = resolve_simulation_year_window(data_dir, args.end_year)
     scenario = resolve_scenario(scenarios, args.scenario)
     variation_seed = resolve_variation_seed(args.seed)
-    shock_map = load_shock_map("data")
+    shock_map = load_shock_map(data_dir)
     active_shocks = [] if args.disable_shocks else list(shock_map.values())
-    countries = load_world("data")
+    countries = load_world(data_dir)
     apply_editor_annexation_effects(countries)
     region_results, shock_events = simulate_period(
         countries,
@@ -186,8 +210,9 @@ def main() -> None:
     warnings = validate_simulation_results(country_results, region_results)
     print(f"Scenario: {scenario.code} ({scenario.name})")
     print(f"Variation seed: {variation_seed}")
-    print_country_year_results(country_results)
-    print_region_year_results(region_results)
+    if not args.summary_only:
+        print_country_year_results(country_results)
+        print_region_year_results(region_results)
     print_shock_summary(shock_events)
     print_validation_warnings(warnings)
     export_data = build_simulation_export(
@@ -202,7 +227,7 @@ def main() -> None:
         shocks_enabled=not args.disable_shocks,
         baseline_year=start_year,
     )
-    output_dir = Path("output")
+    output_dir = args.output_dir
     latest_output_path = output_dir / "latest.json"
     save_simulation_export_json(export_data, latest_output_path)
     print()
