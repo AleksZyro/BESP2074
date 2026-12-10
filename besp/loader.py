@@ -35,7 +35,10 @@ def clamp(value: float, minimum: float, maximum: float) -> float:
 
 def load_json(path: str | Path) -> list[dict]:
     with open(path, "r", encoding="utf-8") as file:
-        return json.load(file)
+        entries = json.load(file)
+    if not isinstance(entries, list) or not all(isinstance(entry, dict) for entry in entries):
+        raise ValueError(f"{path}: expected a JSON array of objects")
+    return entries
 
 
 def load_regions(path: str | Path) -> list[Region]:
@@ -477,10 +480,20 @@ def detect_world_baseline_year(data_dir: str | Path = "data") -> int:
 def load_scenario_map(data_dir: str | Path = "data") -> dict[str, SimulationScenario]:
     data_path = Path(data_dir)
     scenarios = load_scenarios(data_path / "scenarios.json")
-    return {scenario.code: scenario for scenario in scenarios}
+    by_code: dict[str, SimulationScenario] = {}
+    for scenario in scenarios:
+        if scenario.code in by_code:
+            raise ValueError(f"scenarios.json: duplicate scenario code {scenario.code!r}")
+        by_code[scenario.code] = scenario
+    return by_code
 
 
 def load_shock_map(data_dir: str | Path = "data") -> dict[str, ShockDefinition]:
     data_path = Path(data_dir)
     shocks = load_shocks(data_path / "shocks.json")
-    return {shock.code: shock for shock in shocks}
+    by_code: dict[str, ShockDefinition] = {}
+    for shock in shocks:
+        if shock.code in by_code:
+            raise ValueError(f"shocks.json: duplicate shock code {shock.code!r}")
+        by_code[shock.code] = shock
+    return by_code

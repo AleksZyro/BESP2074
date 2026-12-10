@@ -1,3 +1,5 @@
+import math
+
 from besp.models import CountryYearResult, RegionYearResult
 from besp.simulation import (
     MAX_ELECTION_TENSION_INDEX,
@@ -44,6 +46,9 @@ def append_range_warning(
     minimum: float,
     maximum: float,
 ) -> None:
+    if not math.isfinite(value):
+        warnings.append(f"{year_label}: {field_name} is not finite.")
+        return
     if minimum - BOUND_TOLERANCE <= value <= maximum + BOUND_TOLERANCE:
         return
     warnings.append(

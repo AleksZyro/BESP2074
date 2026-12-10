@@ -74,3 +74,18 @@ def test_identical_seed_and_inputs_produce_identical_exports(tmp_path, monkeypat
         results.append(latest)
 
     assert results[0] == results[1]
+
+def test_disabled_shocks_do_not_read_the_shock_file(tmp_path, monkeypatch):
+    start, _ = main.resolve_simulation_year_window()
+    args = main.parse_args([
+        "--disable-shocks", "--summary-only", "--end-year", str(start + 1),
+        "--output-dir", str(tmp_path), "--seed", "without-shocks",
+    ])
+    monkeypatch.setattr(main, "parse_args", lambda: args)
+
+    def unexpected_read(_):
+        pytest.fail("Disabled shocks must not read the shock definitions")
+
+    monkeypatch.setattr(main, "load_shock_map", unexpected_read)
+    main.main()
+    assert (tmp_path / "latest.json").is_file()

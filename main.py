@@ -194,8 +194,7 @@ def main() -> None:
     start_year, end_year = resolve_simulation_year_window(data_dir, args.end_year)
     scenario = resolve_scenario(scenarios, args.scenario)
     variation_seed = resolve_variation_seed(args.seed)
-    shock_map = load_shock_map(data_dir)
-    active_shocks = [] if args.disable_shocks else list(shock_map.values())
+    active_shocks = [] if args.disable_shocks else list(load_shock_map(data_dir).values())
     countries = load_world(data_dir)
     apply_editor_annexation_effects(countries)
     region_results, shock_events = simulate_period(
