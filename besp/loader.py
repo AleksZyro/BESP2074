@@ -480,7 +480,12 @@ def detect_world_baseline_year(data_dir: str | Path = "data") -> int:
 def load_scenario_map(data_dir: str | Path = "data") -> dict[str, SimulationScenario]:
     data_path = Path(data_dir)
     scenarios = load_scenarios(data_path / "scenarios.json")
-    return {scenario.code: scenario for scenario in scenarios}
+    by_code: dict[str, SimulationScenario] = {}
+    for scenario in scenarios:
+        if scenario.code in by_code:
+            raise ValueError(f"scenarios.json: duplicate scenario code {scenario.code!r}")
+        by_code[scenario.code] = scenario
+    return by_code
 
 
 def load_shock_map(data_dir: str | Path = "data") -> dict[str, ShockDefinition]:
