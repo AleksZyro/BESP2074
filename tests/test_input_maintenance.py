@@ -38,3 +38,19 @@ def test_duplicate_shock_codes_cannot_silently_replace_a_definition(tmp_path, mo
     monkeypatch.setattr(loader, "load_shocks", lambda _: [first, second, first])
     with pytest.raises(ValueError, match="duplicate shock code 'first'"):
         loader.load_shock_map(tmp_path)
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+def test_non_finite_indicator_has_an_explicit_warning(value):
+    from besp.validation import append_range_warning
+
+    warnings = []
+    append_range_warning(warnings, "2024->2025 AA", "metric", value, 0, 100)
+    assert warnings == ["2024->2025 AA: metric is not finite."]
+
+
+def test_finite_out_of_range_indicator_retains_its_bounds():
+    from besp.validation import append_range_warning
+
+    warnings = []
+    append_range_warning(warnings, "2024->2025 AA", "metric", 101, 0, 100)
+    assert "outside [0.000, 100.000]" in warnings[0]
