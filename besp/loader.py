@@ -35,7 +35,10 @@ def clamp(value: float, minimum: float, maximum: float) -> float:
 
 def load_json(path: str | Path) -> list[dict]:
     with open(path, "r", encoding="utf-8") as file:
-        return json.load(file)
+        entries = json.load(file)
+    if not isinstance(entries, list) or not all(isinstance(entry, dict) for entry in entries):
+        raise ValueError(f"{path}: expected a JSON array of objects")
+    return entries
 
 
 def load_regions(path: str | Path) -> list[Region]:
