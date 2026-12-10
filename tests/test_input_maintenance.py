@@ -28,3 +28,13 @@ def test_duplicate_scenario_codes_cannot_silently_replace_a_scenario(tmp_path, m
     )
     with pytest.raises(ValueError, match="duplicate scenario code 'same'"):
         loader.load_scenario_map(tmp_path)
+
+def test_duplicate_shock_codes_cannot_silently_replace_a_definition(tmp_path, monkeypatch):
+    first = SimpleNamespace(code="first")
+    second = SimpleNamespace(code="second")
+    monkeypatch.setattr(loader, "load_shocks", lambda _: [first, second])
+    assert loader.load_shock_map(tmp_path) == {"first": first, "second": second}
+
+    monkeypatch.setattr(loader, "load_shocks", lambda _: [first, second, first])
+    with pytest.raises(ValueError, match="duplicate shock code 'first'"):
+        loader.load_shock_map(tmp_path)

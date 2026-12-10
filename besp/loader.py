@@ -491,4 +491,9 @@ def load_scenario_map(data_dir: str | Path = "data") -> dict[str, SimulationScen
 def load_shock_map(data_dir: str | Path = "data") -> dict[str, ShockDefinition]:
     data_path = Path(data_dir)
     shocks = load_shocks(data_path / "shocks.json")
-    return {shock.code: shock for shock in shocks}
+    by_code: dict[str, ShockDefinition] = {}
+    for shock in shocks:
+        if shock.code in by_code:
+            raise ValueError(f"shocks.json: duplicate shock code {shock.code!r}")
+        by_code[shock.code] = shock
+    return by_code
